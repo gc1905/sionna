@@ -115,6 +115,11 @@ class TestMatrixPinv(unittest.TestCase):
             I = tf.matmul(A_pinv, A)
             self.assertTrue(np.allclose(I, tf.eye(n//2, dtype=A.dtype)))
 
+            B = complex_normal([n//2, n], precision="double")
+            B_pinv = matrix_pinv(B)
+            I = tf.matmul(B, B_pinv)
+            self.assertTrue(np.allclose(I, tf.eye(n//2, dtype=B.dtype)))
+
     def test_multi_dim(self):
         a = [2, 4, 3]
         n = 32
@@ -125,17 +130,26 @@ class TestMatrixPinv(unittest.TestCase):
         I_target = expand_to_rank(I_target, tf.rank(I), 0)
         self.assertTrue(np.allclose(I, I_target))
 
+        B = complex_normal(a + [n//2, n], precision="double")
+        B_pinv = matrix_pinv(B)
+        I = tf.matmul(B, B_pinv)
+        self.assertTrue(np.allclose(I, I_target))
+
     def test_xla(self):
         a = [2, 4, 3]
         n = 32
         A64 = complex_normal(a + [n, n//2], precision="single")
         A128 = complex_normal(a + [n, n//2], precision="double")
+        B64 = complex_normal(a + [n//2, n], precision="single")
+        B128 = complex_normal(a + [n//2, n], precision="double")
         @tf.function(jit_compile=True)
         def func(A):
             return matrix_pinv(A)
 
         self.assertTrue(func(A64).dtype==dtypes['single']['tf']['cdtype'])
         self.assertTrue(func(A128).dtype==dtypes['double']['tf']['cdtype'])
+        self.assertTrue(func(B64).dtype==dtypes['single']['tf']['cdtype'])
+        self.assertTrue(func(B128).dtype==dtypes['double']['tf']['cdtype'])
 
 
 class TestDiagPartAxis(unittest.TestCase):
